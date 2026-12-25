@@ -20,6 +20,7 @@ import net.minecraft.block.enums.BlockFace;
 import net.minecraft.block.enums.BlockHalf;
 import net.minecraft.block.enums.DoubleBlockHalf;
 import net.minecraft.block.enums.SlabType;
+import net.minecraft.client.util.ScreenshotRecorder;
 import net.minecraft.nbt.NbtCompound;
 import net.minecraft.nbt.NbtHelper;
 import net.minecraft.nbt.NbtIo;
@@ -65,7 +66,7 @@ public final class FireflyClientTest implements FabricClientGameTest {
 		ctx.getInput().pressKey(GLFW.GLFW_KEY_RIGHT_ALT);
 		ctx.waitForScreen(FireflyScreen.class);
 		ctx.waitTicks(10);
-		ctx.takeScreenshot("1_menu");
+		shot(ctx, "1_menu");
 		// The first card, in GUI coordinates: 427 x 240 at this size.
 		clickGui(ctx, 170, 65);
 		check(ctx.computeOnClient(client -> ModuleManager.HIGHLIGHTER.isEnabled()), "clicking the card turns Highlighter on");
@@ -74,10 +75,10 @@ public final class FireflyClientTest implements FabricClientGameTest {
 		check(status.startsWith("2 found"), "both NPCs found, cow and self ignored: " + status);
 		ctx.runOnClient(client -> client.setScreen(null));
 		ctx.waitTicks(10);
-		ctx.takeScreenshot("2_highlighter");
+		shot(ctx, "2_highlighter");
 		ctx.runOnClient(client -> ModuleManager.HIGHLIGHTER.style.set(HighlighterModule.Style.GLOW));
 		ctx.waitTicks(5);
-		ctx.takeScreenshot("3_glow_only");
+		shot(ctx, "3_glow_only");
 		ctx.runOnClient(client -> ModuleManager.HIGHLIGHTER.setEnabled(false));
 	}
 
@@ -107,11 +108,16 @@ public final class FireflyClientTest implements FabricClientGameTest {
 			builder.place(FIRST, BlockRotation.NONE);
 		});
 		ctx.waitTicks(20);
-		ctx.takeScreenshot("4_ghost");
+		command(world, "tp @a 18 -58 14.5 -35 18");
+		ctx.waitTicks(20);
+		shot(ctx, "4_ghost");
+		command(world, "tp @a 22.5 -60 18.5 0 10");
+		ctx.runOnClient(client -> builder.speed.set(6));
 		check(ctx.computeOnClient(client -> builder.start()), "building starts");
-		ctx.waitTicks(100);
-		ctx.takeScreenshot("5_building");
-		ctx.waitTicks(500);
+		ctx.waitTicks(50);
+		shot(ctx, "5_building");
+		ctx.runOnClient(client -> builder.speed.set(20));
+		ctx.waitTicks(550);
 		log("status with the barrel in the way: " + ctx.computeOnClient(client -> builder.status()));
 		check(world.getServer().computeOnServer(server -> server.getOverworld().getBlockState(FIRST.add(0, 0, 2)).isOf(Blocks.BARREL)),
 				"barrel in the way wasn't broken");
@@ -120,9 +126,9 @@ public final class FireflyClientTest implements FabricClientGameTest {
 		verify(world, FIRST, BlockRotation.NONE);
 		check(world.getServer().computeOnServer(server -> server.getOverworld().getBlockState(new BlockPos(19, -60, 20)).isOf(Blocks.OAK_LOG)),
 				"blocks outside the schematic weren't touched");
-		command(world, "tp @a 22.5 -60 16 0 15");
+		command(world, "tp @a 18 -58 14.5 -35 18");
 		ctx.waitTicks(10);
-		ctx.takeScreenshot("6_finished");
+		shot(ctx, "6_finished");
 
 		// Settings page.
 		ctx.getInput().pressKey(GLFW.GLFW_KEY_RIGHT_ALT);
@@ -130,7 +136,7 @@ public final class FireflyClientTest implements FabricClientGameTest {
 		ctx.waitTicks(10);
 		scaledClick(ctx, 170, 110, GLFW.GLFW_MOUSE_BUTTON_RIGHT);
 		ctx.waitTicks(10);
-		ctx.takeScreenshot("7_builder_settings");
+		shot(ctx, "7_builder_settings");
 		ctx.runOnClient(client -> client.setScreen(null));
 
 		// Same build, turned a quarter.
@@ -154,7 +160,7 @@ public final class FireflyClientTest implements FabricClientGameTest {
 		try {
 			ctx.waitFor(client -> !builder.isBuilding(), 1200);
 		} catch (AssertionError e) {
-			ctx.takeScreenshot("stuck");
+			shot(ctx, "stuck");
 			log("stuck: " + ctx.computeOnClient(client -> builder.status() + " " + builder.blocksDone() + "/" + builder.blocksTotal()));
 			throw e;
 		}
@@ -288,6 +294,17 @@ public final class FireflyClientTest implements FabricClientGameTest {
 		ctx.waitTick();
 		ctx.getInput().pressMouse(button);
 		ctx.waitTicks(2);
+	}
+
+	/**
+	 * Saves the last frame the game drew by itself, like F2 does. The test API's own screenshots are drawn
+	 * outside the normal frame, where the game doesn't collect overlay shapes, so boxes never show in them.
+	 */
+	private static void shot(ClientGameTestContext ctx, String name) {
+		ctx.waitTicks(4);
+		ctx.runOnClient(client -> ScreenshotRecorder.saveScreenshot(client.runDirectory, name + ".png",
+				client.getFramebuffer(), 1, message -> log("screenshot " + message.getString())));
+		ctx.waitTicks(4);
 	}
 
 	private static void check(boolean passed, String what) {
