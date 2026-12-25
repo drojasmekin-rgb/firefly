@@ -24,7 +24,7 @@ jobs:
       - name: Print screenshots
         if: always() && steps.gametest.outcome != 'skipped'
         run: |
-          for f in $(find build/run -path '*screenshots*' -name '*.png' | sort); do
+          for f in $(find . -path '*screenshots*' -name '*.png' | sort); do
             convert "$f" -resize 960x -quality 72 /tmp/shot.jpg || continue
             echo "SHOT-BEGIN $(basename "$f")"
             base64 -w 4000 /tmp/shot.jpg
