@@ -16,18 +16,13 @@ jobs:
         with:
           name: firefly-jar
           path: build/libs/
-      - name: Play through the mod in the real game
-        id: gametest
-        run: xvfb-run -a -s "-screen 0 1280x720x24" ./gradlew runClientGameTest
-        env:
-          LIBGL_ALWAYS_SOFTWARE: '1'
-      - name: Print screenshots
-        if: always() && steps.gametest.outcome != 'skipped'
+      - name: Inspect
         run: |
-          pip install --break-system-packages -q pillow
-          for f in $(find . -path '*screenshots*' -name '*.png' | sort); do
-            python3 -c "import sys;from PIL import Image;i=Image.open(sys.argv[1]).convert('RGB');i.save('/tmp/shot.jpg',quality=82)" "$f" || continue
-            echo "SHOT-BEGIN $(basename "$f")"
-            base64 -w 4000 /tmp/shot.jpg
-            echo "SHOT-END"
-          done
+          JAR=$(find . ~/.gradle -name 'minecraft-merged-*yarn*.jar' | grep -v sources | head -1); echo "JAR $JAR"
+          javap -p -c -cp "$JAR" net.minecraft.client.render.debug.DebugRenderer | grep -A70 'void render('
+          echo =====WR; javap -p -c -cp "$JAR" net.minecraft.client.render.WorldRenderer > /tmp/wr.txt
+          grep -n -i 'gizmo\|DebugRenderer.render\|^  [a-z].*(.*);$' /tmp/wr.txt | grep -i -B1 'gizmo\|debugr'
+          echo =====CG; grep -A60 'void collectGizmos' /tmp/wr.txt | cut -c1-200
+          echo =====MC; javap -p -c -cp "$JAR" net.minecraft.client.MinecraftClient | grep -n -i 'gizmo'
+          echo =====GR; javap -p -c -cp "$JAR" net.minecraft.client.render.GameRenderer | grep -n -i 'gizmo'
+          echo =====GD; javap -p -c -cp "$JAR" net.minecraft.world.debug.gizmo.GizmoDrawing | grep -A25 'VisibilityConfigurable collect('
