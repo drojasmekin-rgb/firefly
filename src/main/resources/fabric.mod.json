@@ -1,0 +1,21 @@
+{
+	"schemaVersion": 1,
+	"id": "firefly",
+	"version": "${version}",
+	"name": "Firefly",
+	"description": "Client-side utilities and quality-of-life toggles. Press Right Alt to open.",
+	"authors": [],
+	"license": "All-Rights-Reserved",
+	"icon": "assets/firefly/icon.png",
+	"environment": "client",
+	"entrypoints": {
+		"client": ["dev.firefly.FireflyClient"]
+	},
+	"mixins": ["firefly.mixins.json"],
+	"depends": {
+		"fabricloader": ">=0.18.0",
+		"minecraft": "~1.21.11",
+		"java": ">=21",
+		"fabric-api": "*"
+	}
+}

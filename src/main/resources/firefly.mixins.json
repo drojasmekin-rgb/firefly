@@ -1,0 +1,12 @@
+{
+	"required": true,
+	"package": "dev.firefly.mixin",
+	"compatibilityLevel": "JAVA_21",
+	"client": [
+		"DebugRendererMixin",
+		"EntityRendererMixin"
+	],
+	"injectors": {
+		"defaultRequire": 1
+	}
+}
