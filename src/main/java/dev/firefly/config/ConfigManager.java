@@ -47,7 +47,7 @@ public final class ConfigManager {
 
 	private static void loadModule(Module module, JsonObject saved) {
 		for (Setting setting : module.settings()) {
-			JsonElement value = saved.get(setting.id());
+			JsonElement value = setting.id() == null ? null : saved.get(setting.id());
 			if (value == null) {
 				continue;
 			}
@@ -69,7 +69,9 @@ public final class ConfigManager {
 			JsonObject saved = new JsonObject();
 			saved.addProperty("enabled", module.isEnabled());
 			for (Setting setting : module.settings()) {
-				saved.add(setting.id(), setting.toJson());
+				if (setting.id() != null) {
+					saved.add(setting.id(), setting.toJson());
+				}
 			}
 			root.add(module.id(), saved);
 		}

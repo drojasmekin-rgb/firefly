@@ -12,8 +12,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(DebugRenderer.class)
 public abstract class DebugRendererMixin {
 	@Inject(method = "render", at = @At("TAIL"))
-	private void firefly$drawBoxes(Frustum frustum, double cameraX, double cameraY, double cameraZ,
+	private void firefly$drawOverlays(Frustum frustum, double cameraX, double cameraY, double cameraZ,
 			float tickProgress, CallbackInfo ci) {
-		ModuleManager.HIGHLIGHTER.drawBoxes(frustum, tickProgress);
+		ModuleManager.drawWorld(frustum, tickProgress);
 	}
 }

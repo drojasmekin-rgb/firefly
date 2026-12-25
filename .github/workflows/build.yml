@@ -16,3 +16,17 @@ jobs:
         with:
           name: firefly-jar
           path: build/libs/
+      - name: Play through the mod in the real game
+        id: gametest
+        run: xvfb-run -a -s "-screen 0 1280x720x24" ./gradlew runClientGameTest
+        env:
+          LIBGL_ALWAYS_SOFTWARE: '1'
+      - name: Print screenshots
+        if: always() && steps.gametest.outcome != 'skipped'
+        run: |
+          for f in $(find build/run -path '*screenshots*' -name '*.png' | sort); do
+            convert "$f" -resize 960x -quality 72 /tmp/shot.jpg || continue
+            echo "SHOT-BEGIN $(basename "$f")"
+            base64 -w 4000 /tmp/shot.jpg
+            echo "SHOT-END"
+          done

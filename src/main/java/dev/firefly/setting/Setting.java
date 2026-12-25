@@ -12,7 +12,7 @@ public abstract class Setting {
 		this.label = label;
 	}
 
-	/** Key used in the config file. Don't change it once players have configs. */
+	/** Key used in the config file, or null if there's nothing to save. Don't change it once players have configs. */
 	public String id() {
 		return id;
 	}
