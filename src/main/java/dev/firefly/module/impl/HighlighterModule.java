@@ -2,6 +2,7 @@ package dev.firefly.module.impl;
 
 import dev.firefly.module.Category;
 import dev.firefly.module.Module;
+import dev.firefly.module.WorldOverlay;
 import dev.firefly.setting.BoolSetting;
 import dev.firefly.setting.ColorSetting;
 import dev.firefly.setting.EnumSetting;
@@ -31,7 +32,7 @@ import net.minecraft.world.debug.gizmo.GizmoDrawing;
  * <p>The glow uses the game's own entity outline. The game skips an entity whose chunk section hasn't
  * been drawn yet (a cave you haven't looked into, say), so the box is drawn separately and covers those.
  */
-public final class HighlighterModule extends Module {
+public final class HighlighterModule extends Module implements WorldOverlay {
 	/** How often the world is searched, in ticks. Positions still update every frame. */
 	private static final int SCAN_INTERVAL = 4;
 	private static final float SHIMMER_SECONDS = 4.0f;
@@ -177,8 +178,9 @@ public final class HighlighterModule extends Module {
 	}
 
 	/** Draws the boxes. Called once per frame while the game is collecting world overlays. */
-	public void drawBoxes(Frustum frustum, float tickProgress) {
-		if (!isEnabled() || style.get() == Style.GLOW) {
+	@Override
+	public void drawWorld(Frustum frustum, float tickProgress) {
+		if (style.get() == Style.GLOW) {
 			return;
 		}
 		float fill = boxFill.get() / 100.0f;

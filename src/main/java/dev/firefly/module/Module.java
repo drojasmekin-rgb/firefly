@@ -1,6 +1,7 @@
 package dev.firefly.module;
 
 import dev.firefly.setting.Setting;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.client.MinecraftClient;
@@ -71,6 +72,11 @@ public abstract class Module {
 
 	/** Runs every client tick (20 times a second) while the module is on. */
 	public void onTick(MinecraftClient client) {
+	}
+
+	/** Files dropped onto this module's settings page. Returns whether they were used. */
+	public boolean onFilesDropped(List<Path> files) {
+		return false;
 	}
 
 	/** Short live text shown on the settings page. */

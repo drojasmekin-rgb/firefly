@@ -6,6 +6,21 @@ base {
 	archivesName = 'firefly'
 }
 
+// Plays through the mod in the real game (src/gametest). Not part of the mod jar.
+fabricApi {
+	configureTests {
+		createSourceSet = true
+		modId = 'firefly-test'
+		enableGameTests = false
+		enableClientGameTests = true
+	}
+}
+
+loom.runs.named('clientGameTest') {
+	// Fabric API's own tests need this too: without it the test world never finishes loading.
+	vmArg '-Dfabric.client.gametest.disableNetworkSynchronizer=true'
+}
+
 dependencies {
 	minecraft "com.mojang:minecraft:${project.minecraft_version}"
 	mappings "net.fabricmc:yarn:${project.yarn_mappings}:v2"

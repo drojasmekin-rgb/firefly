@@ -16,3 +16,14 @@ jobs:
         with:
           name: firefly-jar
           path: build/libs/
+      - name: Play through the mod in the real game
+        id: gametest
+        run: xvfb-run -a -s "-screen 0 1280x720x24" ./gradlew runClientGameTest
+        env:
+          LIBGL_ALWAYS_SOFTWARE: '1'
+      - uses: actions/upload-artifact@v7
+        if: always() && steps.gametest.outcome != 'skipped'
+        with:
+          name: test-screenshots
+          path: build/run/**/screenshots/
+          if-no-files-found: ignore

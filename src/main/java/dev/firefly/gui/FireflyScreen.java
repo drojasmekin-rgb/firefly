@@ -6,12 +6,15 @@ import dev.firefly.module.Category;
 import dev.firefly.module.Module;
 import dev.firefly.module.ModuleManager;
 import dev.firefly.module.impl.HighlighterModule;
+import dev.firefly.setting.ActionSetting;
 import dev.firefly.setting.BoolSetting;
 import dev.firefly.setting.ColorSetting;
 import dev.firefly.setting.EnumSetting;
 import dev.firefly.setting.IntSetting;
+import dev.firefly.setting.ListSetting;
 import dev.firefly.setting.Setting;
 import dev.firefly.util.ColorUtil;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.IdentityHashMap;
 import java.util.List;
@@ -40,6 +43,7 @@ public final class FireflyScreen extends Screen {
 	private static final int CARD_HEIGHT = 38;
 	private static final int CARD_GAP = 6;
 	private static final int ROW_HEIGHT = 22;
+	private static final int LIST_ROW_HEIGHT = 18;
 	private static final int PICKER_HEIGHT = 68;
 	private static final int SLIDER_WIDTH = 92;
 	private static final int TOGGLE_WIDTH = 24;
@@ -321,12 +325,22 @@ public final class FireflyScreen extends Screen {
 	}
 
 	private static int settingHeight(Setting setting) {
-		return setting instanceof ColorSetting ? PICKER_HEIGHT + 26 : ROW_HEIGHT;
+		if (setting instanceof ColorSetting) {
+			return PICKER_HEIGHT + 26;
+		}
+		if (setting instanceof ListSetting list) {
+			return Math.max(1, list.items().size()) * LIST_ROW_HEIGHT + 8;
+		}
+		return ROW_HEIGHT;
 	}
 
 	private void drawSetting(DrawContext context, Module module, Setting setting, int x, int y, int w) {
 		if (setting instanceof ColorSetting color) {
 			drawColorPicker(context, module, color, x, y, w);
+			return;
+		}
+		if (setting instanceof ListSetting list) {
+			drawList(context, list, x, y, w);
 			return;
 		}
 		Draw.text(context, textRenderer, setting.label(), x, y + 7, Theme.TEXT);
@@ -338,6 +352,8 @@ public final class FireflyScreen extends Screen {
 			drawSlider(context, number, x + w - SLIDER_WIDTH, y + 5);
 		} else if (setting instanceof EnumSetting<?> choice) {
 			drawChoice(context, choice, x + w, y + 2);
+		} else if (setting instanceof ActionSetting actions) {
+			drawActions(context, actions, x + w, y + 2);
 		}
 	}
 
@@ -372,6 +388,44 @@ public final class FireflyScreen extends Screen {
 			int index = i;
 			button(x, y, w, 18, (mx, my) -> setting.select(index));
 			x += w;
+		}
+	}
+
+	private void drawActions(DrawContext context, ActionSetting setting, int right, int y) {
+		int x = right;
+		for (int i = setting.actions().size() - 1; i >= 0; i--) {
+			ActionSetting.Action action = setting.actions().get(i);
+			String label = action.label().get();
+			int w = textRenderer.getWidth(label) + 14;
+			x -= w;
+			boolean hovered = hovering(x, y, w, 17);
+			Draw.roundRect(context, x, y, w, 17, 5, hovered ? Theme.CONTROL_HOVER : Theme.CONTROL);
+			Draw.text(context, textRenderer, label, x + 7, y + 5, Theme.TEXT);
+			button(x, y, w, 17, (mx, my) -> action.run().run());
+			x -= 4;
+		}
+	}
+
+	private void drawList(DrawContext context, ListSetting setting, int x, int y, int w) {
+		List<String> items = setting.items();
+		int height = Math.max(1, items.size()) * LIST_ROW_HEIGHT + 2;
+		Draw.roundRect(context, x, y + 1, w, height, 6, Theme.SIDEBAR);
+		if (items.isEmpty()) {
+			Draw.text(context, textRenderer, Draw.fit(textRenderer, setting.label(), w - 16), x + 8, y + 7, Theme.TEXT_DIM);
+			return;
+		}
+		int rowY = y + 2;
+		for (int i = 0; i < items.size(); i++) {
+			boolean selected = i == setting.selected();
+			boolean hovered = hovering(x, rowY, w, LIST_ROW_HEIGHT);
+			if (selected || hovered) {
+				Draw.roundRect(context, x + 2, rowY + 1, w - 4, LIST_ROW_HEIGHT - 2, 5, selected ? Theme.ACCENT : Theme.CARD);
+			}
+			Draw.text(context, textRenderer, Draw.fit(textRenderer, items.get(i), w - 16), x + 8, rowY + 5,
+					selected ? Theme.ON_ACCENT : Theme.TEXT);
+			int index = i;
+			button(x, rowY, w, LIST_ROW_HEIGHT, (mx, my) -> setting.select(index));
+			rowY += LIST_ROW_HEIGHT;
 		}
 	}
 
@@ -576,6 +630,13 @@ public final class FireflyScreen extends Screen {
 			return true;
 		}
 		return super.keyPressed(input);
+	}
+
+	@Override
+	public void onFilesDropped(List<Path> paths) {
+		if (openModule == null || !openModule.onFilesDropped(paths)) {
+			super.onFilesDropped(paths);
+		}
 	}
 
 	@Override
