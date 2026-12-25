@@ -24,8 +24,9 @@ jobs:
       - name: Print screenshots
         if: always() && steps.gametest.outcome != 'skipped'
         run: |
+          pip install --break-system-packages -q pillow
           for f in $(find . -path '*screenshots*' -name '*.png' | sort); do
-            convert "$f" -resize 960x -quality 72 /tmp/shot.jpg || continue
+            python3 -c "import sys;from PIL import Image;i=Image.open(sys.argv[1]).convert('RGB');i.save('/tmp/shot.jpg',quality=82)" "$f" || continue
             echo "SHOT-BEGIN $(basename "$f")"
             base64 -w 4000 /tmp/shot.jpg
             echo "SHOT-END"
